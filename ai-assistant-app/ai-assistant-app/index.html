@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Assistant</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+        .loader {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #3498db;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="bg-gray-100 dark:bg-gray-900 text-gray-900 dark:text-gray-100">
+    <div class="container mx-auto p-4 md:p-8 max-w-3xl">
+        <header class="text-center mb-8">
+            <h1 class="text-4xl md:text-5xl font-bold bg-gradient-to-r from-blue-500 to-purple-600 text-transparent bg-clip-text">AI Assistant</h1>
+            <p class="text-gray-600 dark:text-gray-400 mt-2">Your personal assistant for various AI tasks.</p>
+        </header>
+
+        <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-lg p-6">
+            <!-- Tabs -->
+            <div class="flex border-b border-gray-200 dark:border-gray-700 mb-6">
+                <button class="tab-btn flex-1 py-3 px-2 text-center font-medium text-blue-500 border-b-2 border-blue-500" data-tab="image-gen">
+                    <i class="fas fa-image mr-2"></i> Image Generation
+                </button>
+                <button class="tab-btn flex-1 py-3 px-2 text-center font-medium text-gray-500 dark:text-gray-400" data-tab="speech-text">
+                    <i class="fas fa-microphone-alt mr-2"></i> Speech-to-Text
+                </button>
+                <button class="tab-btn flex-1 py-3 px-2 text-center font-medium text-gray-500 dark:text-gray-400" data-tab="qa">
+                    <i class="fas fa-question-circle mr-2"></i> Q&A
+                </button>
+            </div>
+
+            <!-- Image Generation Tab -->
+            <div id="image-gen" class="tab-content active">
+                <h2 class="text-2xl font-semibold mb-4">Generate an Image</h2>
+                <div class="flex flex-col sm:flex-row gap-4">
+                    <input type="text" id="image-prompt" class="flex-grow p-3 border rounded-lg dark:bg-gray-700 dark:border-gray-600 focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Enter a prompt, e.g., 'a cute cat astronaut'">
+                    <button id="generate-btn" class="bg-blue-500 hover:bg-blue-600 text-white font-bold py-3 px-6 rounded-lg transition-colors duration-300 flex items-center justify-center">
+                        <i class="fas fa-paint-brush mr-2"></i> Generate
+                    </button>
+                </div>
+                <div id="image-result-container" class="mt-6 text-center">
+                    <div id="image-loader" class="loader mx-auto" style="display: none;"></div>
+                    <img id="generated-image" class="w-full max-w-md mx-auto rounded-lg shadow-md hidden" alt="Generated Image">
+                     <p id="image-error" class="text-red-500 mt-4"></p>
+                </div>
+            </div>
+
+            <!-- Speech-to-Text Tab -->
+            <div id="speech-text" class="tab-content">
+                <h2 class="text-2xl font-semibold mb-4">Transcribe Speech</h2>
+                <div class="text-center">
+                     <p class="mt-4 text-gray-500 dark:text-gray-400">Speech-to-text is not implemented in this version.</p>
+                </div>
+            </div>
+
+            <!-- Q&A Tab -->
+            <div id="qa" class="tab-content">
+                <h2 class="text-2xl font-semibold mb-4">Ask a Question</h2>
+                <div class="flex flex-col sm:flex-row gap-4">
+                    <input type="text" id="qa-prompt" class="flex-grow p-3 border rounded-lg dark:bg-gray-700 dark:border-gray-600 focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Ask anything...">
+                    <button id="ask-btn" class="bg-purple-500 hover:bg-purple-600 text-white font-bold py-3 px-6 rounded-lg transition-colors duration-300 flex items-center justify-center">
+                        <i class="fas fa-paper-plane mr-2"></i> Ask
+                    </button>
+                </div>
+                <div id="qa-result-container" class="mt-6">
+                    <div id="qa-loader" class="loader mx-auto" style="display: none;"></div>
+                    <div id="qa-answer" class="p-4 border rounded-lg dark:bg-gray-700 dark:border-gray-600"></div>
+                     <p id="qa-error" class="text-red-500 mt-4"></p>
+                </div>
+            </div>
+        </div>
+
+        <footer class="text-center mt-8 text-sm text-gray-500 dark:text-gray-400">
+            <p>Powered by Gemini</p>
+        </footer>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const tabs = document.querySelectorAll('.tab-btn');
+            const tabContents = document.querySelectorAll('.tab-content');
+
+            tabs.forEach(tab => {
+                tab.addEventListener('click', () => {
+                    const target = document.getElementById(tab.dataset.tab);
+                    tabs.forEach(t => {
+                        t.classList.remove('text-blue-500', 'border-blue-500');
+                        t.classList.add('text-gray-500', 'dark:text-gray-400');
+                    });
+                    tab.classList.add('text-blue-500', 'border-blue-500');
+                    tab.classList.remove('text-gray-500', 'dark:text-gray-400');
+                    tabContents.forEach(content => content.classList.remove('active'));
+                    target.classList.add('active');
+                });
+            });
+
+            // --- Image Generation ---
+            const generateBtn = document.getElementById('generate-btn');
+            const imagePrompt = document.getElementById('image-prompt');
+            const imageLoader = document.getElementById('image-loader');
+            const generatedImage = document.getElementById('generated-image');
+            const imageError = document.getElementById('image-error');
+
+            generateBtn.addEventListener('click', async () => {
+                const prompt = imagePrompt.value;
+                if (!prompt) {
+                    imageError.textContent = 'Please enter a prompt.';
+                    return;
+                }
+                imageLoader.style.display = 'block';
+                generatedImage.classList.add('hidden');
+                imageError.textContent = '';
+                try {
+                    const response = await fetch('/.netlify/functions/generate-image', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ prompt: prompt })
+                    });
+                    if (!response.ok) {
+                        const errorData = await response.json();
+                        throw new Error(errorData.error || `HTTP error! status: ${response.status}`);
+                    }
+                    const result = await response.json();
+                    if (result.imageUrl) {
+                        generatedImage.src = result.imageUrl;
+                        generatedImage.classList.remove('hidden');
+                    } else {
+                        throw new Error('No image data received from our function.');
+                    }
+                } catch (error) {
+                    console.error('Image generation error:', error);
+                    imageError.textContent = `Failed to generate image: ${error.message}`;
+                } finally {
+                    imageLoader.style.display = 'none';
+                }
+            });
+
+            // --- Q&A ---
+            const askBtn = document.getElementById('ask-btn');
+            const qaPrompt = document.getElementById('qa-prompt');
+            const qaLoader = document.getElementById('qa-loader');
+            const qaAnswer = document.getElementById('qa-answer');
+            const qaError = document.getElementById('qa-error');
+
+            askBtn.addEventListener('click', async () => {
+                const question = qaPrompt.value;
+                 if (!question) {
+                    qaError.textContent = 'Please enter a question.';
+                    return;
+                }
+                qaLoader.style.display = 'block';
+                qaAnswer.innerHTML = '';
+                qaError.textContent = '';
+                try {
+                    const response = await fetch('/.netlify/functions/ask-question', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ question: question })
+                    });
+                    if (!response.ok) {
+                        const errorData = await response.json();
+                        throw new Error(errorData.error || `HTTP error! status: ${response.status}`);
+                    }
+                    const result = await response.json();
+                    if (result.answer) {
+                        let answerHtml = `<p>${result.answer.replace(/\n/g, '<br>')}</p>`;
+                        if (result.sources && result.sources.length > 0) {
+                            answerHtml += '<h3 class="font-semibold mt-4 mb-2">Sources:</h3><ul class="list-disc list-inside">';
+                            result.sources.forEach(source => {
+                                answerHtml += `<li><a href="${source.uri}" target="_blank" class="text-blue-400 hover:underline">${source.title}</a></li>`;
+                            });
+                            answerHtml += '</ul>';
+                        }
+                        qaAnswer.innerHTML = answerHtml;
+                    } else {
+                        throw new Error('No valid response from our function.');
+                    }
+                } catch (error) {
+                    console.error('Q&A error:', error);
+                    qaError.textContent = `Failed to get an answer. ${error.message}`;
+                } finally {
+                    qaLoader.style.display = 'none';
+                }
+            });
+        });
+    </script>
+</body>
+</html>
